@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reaction Speed Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 25px;
+            padding: 30px 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #f59e0b;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            font-size: 1.1em;
+            margin-bottom: 25px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 25px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-radius: 15px;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-label {
+            color: #92400e;
+            font-size: 0.95em;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            color: #dc2626;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .game-area {
+            border-radius: 20px;
+            padding: 60px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 25px 0;
+            min-height: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            position: relative;
+        }
+
+        .game-area.idle {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+            cursor: default;
+        }
+
+        .game-area.waiting {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .game-area.waiting:hover {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        }
+
+        .game-area.ready {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .game-area.ready:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .game-area.tooearly {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .game-area.result {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            cursor: default;
+        }
+
+        .game-icon {
+            font-size: 7em;
+            margin-bottom: 15px;
+        }
+
+        .game-icon.pulse {
+            animation: pulse 0.8s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+        .game-text {
+            color: white;
+            font-size: 1.8em;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin-top: 10px;
+        }
+
+        .result-time {
+            color: white;
+            font-size: 4.5em;
+            font-weight: bold;
+            margin: 15px 0;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .result-rating {
+            color: white;
+            font-size: 1.6em;
+            font-weight: 600;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.4em;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .start-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(245, 158, 11, 0.5);
+        }
+
+        .start-btn:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .history-section {
+            margin-top: 25px;
+            display: none;
+        }
+
+        .history-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .history-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #374151;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .history-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .history-item {
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: white;
+            box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3);
+            animation: popIn 0.4s ease;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .instructions {
+            text-align: center;
+            color: #6b7280;
+            font-size: 1em;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 12px;
+            line-height: 1.6;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px 15px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .subtitle {
+                font-size: 1em;
+            }
+
+            .stats {
+                padding: 15px 10px;
+                gap: 10px;
+            }
+
+            .stat-label {
+                font-size: 0.85em;
+            }
+
+            .stat-value {
+                font-size: 1.5em;
+            }
+
+            .game-area {
+                padding: 50px 20px;
+                min-height: 280px;
+            }
+
+            .game-icon {
+                font-size: 5em;
+            }
+
+            .game-text {
+                font-size: 1.4em;
+            }
+
+            .result-time {
+                font-size: 3.5em;
+            }
+
+            .result-rating {
+                font-size: 1.3em;
+            }
+
+            .start-btn {
+                font-size: 1.2em;
+                padding: 15px 35px;
+            }
+
+            .history-item {
+                font-size: 1em;
+                padding: 10px 16px;
+            }
+
+            .instructions {
+                font-size: 0.9em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.6em;
+            }
+
+            .game-area {
+                padding: 40px 15px;
+                min-height: 250px;
+            }
+
+            .game-icon {
+                font-size: 4em;
+            }
+
+            .game-text {
+                font-size: 1.2em;
+            }
+
+            .result-time {
+                font-size: 3em;
+            }
+
+            .start-btn {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ Reaction Speed Test</h1>
+        <p class="subtitle">Test how fast your reflexes are!</p>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-label">Best Time</div>
+                <div class="stat-value" id="bestTime">-</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Average</div>
+                <div class="stat-value" id="avgTime">-</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Attempts</div>
+                <div class="stat-value" id="attempts">0</div>
+            </div>
+        </div>
+
+        <div class="game-area idle" id="gameArea">
+            <div class="game-icon">🎮</div>
+            <div class="game-text">Click "START TEST" to begin!</div>
+        </div>
+
+        <button class="start-btn" id="startBtn">START TEST</button>
+
+        <div class="history-section" id="historySection">
+            <div class="history-title">📊 Recent Attempts:</div>
+            <div class="history-container" id="historyContainer"></div>
+        </div>
+
+        <div class="instructions">
+            <strong>How to play:</strong><br>
+            1. Click "START TEST"<br>
+            2. Wait for the screen to turn GREEN<br>
+            3. Click as fast as you can!<br>
+            ⚠️ Don't click before it turns green!
+        </div>
+    </div>
+
+    <script>
+        let gameState = 'idle';
+        let startTime = 0;
+        let timeout = null;
+        let bestTime = null;
+        let allTimes = [];
+
+        const gameArea = document.getElementById('gameArea');
+        const startBtn = document.getElementById('startBtn');
+        const bestTimeDisplay = document.getElementById('bestTime');
+        const avgTimeDisplay = document.getElementById('avgTime');
+        const attemptsDisplay = document.getElementById('attempts');
+        const historySection = document.getElementById('historySection');
+        const historyContainer = document.getElementById('historyContainer');
+
+        startBtn.addEventListener('click', startTest);
+        gameArea.addEventListener('click', handleGameAreaClick);
+
+        function startTest() {
+            if (gameState !== 'idle') return;
+
+            gameState = 'waiting';
+            startBtn.disabled = true;
+            startBtn.textContent = 'WAIT...';
+
+            gameArea.className = 'game-area waiting';
+            gameArea.innerHTML = '<div class="game-icon">⏳</div><div class="game-text">Wait for GREEN...</div>';
+
+            const randomDelay = Math.random() * 3000 + 2000;
+
+            timeout = setTimeout(() => {
+                if (gameState === 'waiting') {
+                    gameState = 'ready';
+                    startTime = Date.now();
+                    gameArea.className = 'game-area ready';
+                    gameArea.innerHTML = '<div class="game-icon pulse">⚡</div><div class="game-text">CLICK NOW!</div>';
+                }
+            }, randomDelay);
+        }
+
+        function handleGameAreaClick() {
+            if (gameState === 'waiting') {
+                clearTimeout(timeout);
+                gameState = 'tooearly';
+                gameArea.className = 'game-area tooearly';
+                gameArea.innerHTML = '<div class="game-icon">❌</div><div class="game-text">Too Early!<br>Wait for GREEN!</div>';
+                
+                startBtn.disabled = false;
+                startBtn.textContent = 'TRY AGAIN';
+                
+                setTimeout(() => {
+                    gameState = 'idle';
+                    gameArea.className = 'game-area idle';
+                    gameArea.innerHTML = '<div class="game-icon">🎮</div><div class="game-text">Click "TRY AGAIN" to start!</div>';
+                }, 2000);
+            } 
+            else if (gameState === 'ready') {
+                const endTime = Date.now();
+                const reactionTime = endTime - startTime;
+                
+                allTimes.push(reactionTime);
+                
+                if (!bestTime || reactionTime < bestTime) {
+                    bestTime = reactionTime;
+                }
+                
+                updateStats();
+                displayResult(reactionTime);
+                addToHistory(reactionTime);
+                
+                gameState = 'result';
+                startBtn.disabled = false;
+                startBtn.textContent = 'TEST AGAIN';
+                
+                setTimeout(() => {
+                    gameState = 'idle';
+                    gameArea.className = 'game-area idle';
+                    gameArea.innerHTML = '<div class="game-icon">🎮</div><div class="game-text">Click "TEST AGAIN" to continue!</div>';
+                }, 3000);
+            }
+        }
+
+        function displayResult(time) {
+            let rating = '';
+            if (time < 200) {
+                rating = '🚀 LIGHTNING FAST!';
+            } else if (time < 250) {
+                rating = '⚡ EXCELLENT!';
+            } else if (time < 300) {
+                rating = '🔥 GREAT!';
+            } else if (time < 400) {
+                rating = '👍 GOOD!';
+            } else if (time < 500) {
+                rating = '👌 NOT BAD!';
+            } else {
+                rating = '🐢 KEEP PRACTICING!';
+            }
+
+            gameArea.className = 'game-area result';
+            gameArea.innerHTML = `
+                <div class="game-icon">⏱️</div>
+                <div class="result-time">${time}ms</div>
+                <div class="result-rating">${rating}</div>
+            `;
+        }
+
+        function updateStats() {
+            bestTimeDisplay.textContent = bestTime ? bestTime + 'ms' : '-';
+            
+            if (allTimes.length > 0) {
+                const sum = allTimes.reduce((a, b) => a + b, 0);
+                const avg = Math.round(sum / allTimes.length);
+                avgTimeDisplay.textContent = avg + 'ms';
+            }
+            
+            attemptsDisplay.textContent = allTimes.length;
+        }
+
+        function addToHistory(time) {
+            historySection.classList.add('active');
+            
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.textContent = time + 'ms';
+            
+            historyContainer.insertBefore(historyItem, historyContainer.firstChild);
+            
+            if (historyContainer.children.length > 5) {
+                historyContainer.removeChild(historyContainer.lastChild);
+            }
+        }
+    </script>
+</body>
+</html>
